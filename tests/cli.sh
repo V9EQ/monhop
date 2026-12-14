@@ -19,7 +19,12 @@ check_exit() {
 }
 
 check_exit 0 'Usage: monhop' --help
+check_exit 0 '--titles' --help
 check_exit 1 'No DISPLAY set' --list
+check_exit 1 'No DISPLAY set' --titles
+check_exit 1 'No DISPLAY set' --window-ids
+check_exit 2 '--list, --titles and --window-ids are mutually exclusive' --titles --window-ids
+check_exit 2 '--list, --titles and --window-ids are mutually exclusive' --list --titles
 check_exit 1 'No DISPLAY set' DP-1 --window-id 0x123 --dry-run
 check_exit 1 'No DISPLAY set' --window-id 4294967295 --dry-run -- next
 check_exit 2 'Unknown or ambiguous option' --unknown

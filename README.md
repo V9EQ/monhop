@@ -47,6 +47,8 @@ installed `monhop` binary.
 
 ```sh
 monhop --list                               # List monitor indices and names
+monhop --titles                             # List window IDs and titles
+monhop --window-ids                         # Print just the window IDs, one per line
 monhop                                      # Move the active window to the next monitor
 monhop DP-1 --wait 2                         # Give yourself time to focus the game
 monhop 1 --title 'Counter-Strike' --dry-run  # Preview a move without sending it
@@ -59,11 +61,13 @@ spans multiple monitors, its source is the one with the largest overlap. Ties
 go to the lowest index. A windowed move keeps the current size and attempts to
 preserve the offset from the source monitor, clamped to the destination.
 
-Without a window selector, `monhop` uses the active X11 window. `--title` matches a
-unique title substring using Unicode case folding; if several windows match,
-choose one of the reported IDs with `--window-id`. IDs can be decimal or
-hexadecimal. `--title` and `--window-id` cannot be used together. `--wait` accepts
-0–60 seconds, including fractions. Use `monhop --help` for all options.
+Without a window selector, `monhop` uses the active X11 window. `--titles` shows
+managed X11/XWayland windows as a hexadecimal ID and a quoted title. Pick a
+unique part of the title for `--title` (matching is case-insensitive), or copy its
+ID into `--window-id` if the title is empty or shared by several windows. Native
+Wayland windows are not listed. `--window-id` accepts decimal or hexadecimal
+IDs. `--title` and `--window-id` cannot be used together. `--wait` accepts 0–60
+seconds, including fractions. Use `monhop --help` for all options.
 
 Exit status: `0` on success (including `--dry-run` and an already-on-target
 window), `1` on a display, selection, or move error, and `2` on invalid arguments.

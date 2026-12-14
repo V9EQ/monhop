@@ -238,6 +238,17 @@ bool x11_monitors(const X11 *x11, Monitor **monitors, size_t *count)
     return true;
 }
 
+static bool get_clients(const X11 *x11, Property *clients)
+{
+    if (!get_property(x11, x11->root, x11->clients, XA_WINDOW, clients)
+        || clients->format != 32) {
+        release_property(*clients);
+        fputs("monhop: Cannot read the window manager's X11 client list.\n", stderr);
+        return false;
+    }
+    return true;
+}
+
 static size_t title_length(Property prop)
 {
     if (prop.format != 8) {
@@ -248,6 +259,44 @@ static size_t title_length(Property prop)
         --length;
     }
     return length;
+}
+
+static size_t get_title(const X11 *x11, Window window, Property *title)
+{
+    get_property(x11, window, x11->name, AnyPropertyType, title);
+    const size_t length = title_length(*title);
+    if (length > 0) {
+        return length;
+    }
+    release_property(*title);
+    get_property(x11, window, XA_WM_NAME, AnyPropertyType, title);
+    return title_length(*title);
+}
+
+bool x11_list_windows(const X11 *x11, bool show_titles)
+{
+    Property clients;
+    if (!get_clients(x11, &clients)) {
+        return false;
+    }
+    const Window *ids = (const Window *)(const void *)clients.data;
+    for (unsigned long i = 0; i < clients.count; ++i) {
+        printf("%#lx", ids[i]);
+        if (show_titles) {
+            Property title;
+            const size_t length = get_title(x11, ids[i], &title);
+            putchar('\t');
+            title_print(stdout, title.data, length);
+            release_property(title);
+        }
+        putchar('\n');
+    }
+    release_property(clients);
+    if (fflush(stdout) == EOF || ferror(stdout)) {
+        fputs("monhop: Cannot write the window list.\n", stderr);
+        return false;
+    }
+    return true;
 }
 
 static bool find_title(const X11 *x11, Property clients, const char *query, Window *window)
@@ -263,13 +312,7 @@ static bool find_title(const X11 *x11, Property clients, const char *query, Wind
     bool ok = true;
     for (unsigned long i = 0; i < clients.count; ++i) {
         Property title;
-        get_property(x11, ids[i], x11->name, AnyPropertyType, &title);
-        size_t length = title_length(title);
-        if (length == 0) {
-            release_property(title);
-            get_property(x11, ids[i], XA_WM_NAME, AnyPropertyType, &title);
-            length = title_length(title);
-        }
+        const size_t length = get_title(x11, ids[i], &title);
         if (length == 0) {
             release_property(title);
             continue;
@@ -313,10 +356,7 @@ static bool find_title(const X11 *x11, Property clients, const char *query, Wind
 bool x11_select_window(const X11 *x11, const char *title, uint32_t id, Window *window)
 {
     Property clients;
-    if (!get_property(x11, x11->root, x11->clients, XA_WINDOW, &clients)
-        || clients.format != 32) {
-        release_property(clients);
-        fputs("monhop: Cannot read the window manager's X11 client list.\n", stderr);
+    if (!get_clients(x11, &clients)) {
         return false;
     }
     if (title) {

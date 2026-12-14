@@ -9,12 +9,14 @@
 #include <string.h>
 #include <time.h>
 
+enum ListMode { LIST_NONE, LIST_MONITORS, LIST_TITLES, LIST_WINDOW_IDS };
+
 typedef struct {
     const char *monitor;
     const char *title;
     uint32_t window_id;
     double delay;
-    bool list;
+    enum ListMode list;
     bool dry_run;
 } Options;
 
@@ -26,6 +28,8 @@ static void print_help(void)
          "Move an existing X11/XWayland window via the window manager.\n\n"
          "MONITOR            Connector (e.g. DP-1), index from --list, or next (default)\n"
          "    --list         List monitor indices and available connector names\n"
+         "    --titles       List managed X11/XWayland window IDs and titles\n"
+         "    --window-ids   List only managed X11/XWayland window IDs\n"
          "    --title TEXT   Select by unique, case-insensitive title substring\n"
          "    --window-id ID Select a managed window by decimal or hex X11 ID\n"
          "    --wait SEC     Wait 0–60 seconds before selecting the window\n"
@@ -62,6 +66,8 @@ static enum ParseResult parse_options(int argc, char **argv, Options *options)
     static const struct option long_options[] = {
         {"help", no_argument, nullptr, 'h'},
         {"list", no_argument, nullptr, 'l'},
+        {"titles", no_argument, nullptr, 'T'},
+        {"window-ids", no_argument, nullptr, 'I'},
         {"title", required_argument, nullptr, 't'},
         {"window-id", required_argument, nullptr, 'i'},
         {"wait", required_argument, nullptr, 'w'},
@@ -77,8 +83,16 @@ static enum ParseResult parse_options(int argc, char **argv, Options *options)
         case 'h':
             return PARSE_HELP;
         case 'l':
-            options->list = true;
+        case 'T':
+        case 'I': {
+            const enum ListMode mode = opt == 'l' ? LIST_MONITORS
+                                     : opt == 'T' ? LIST_TITLES : LIST_WINDOW_IDS;
+            if (options->list != LIST_NONE && options->list != mode) {
+                return usage_error("--list, --titles and --window-ids are mutually exclusive.");
+            }
+            options->list = mode;
             break;
+        }
         case 'd':
             options->dry_run = true;
             break;
@@ -202,6 +216,30 @@ static bool move_window(const X11 *x11, const Options *options, const Monitor *m
     return false;
 }
 
+static bool run(const X11 *x11, const Options *options)
+{
+    if (options->list == LIST_TITLES || options->list == LIST_WINDOW_IDS) {
+        return x11_list_windows(x11, options->list == LIST_TITLES);
+    }
+
+    Monitor *monitors;
+    size_t count;
+    if (!x11_monitors(x11, &monitors, &count)) {
+        return false;
+    }
+    bool ok = true;
+    if (options->list == LIST_MONITORS) {
+        for (size_t i = 0; i < count; ++i) {
+            print_monitor(&monitors[i], i);
+            putchar('\n');
+        }
+    } else {
+        ok = move_window(x11, options, monitors, count);
+    }
+    x11_free_monitors(monitors, count);
+    return ok;
+}
+
 int main(int argc, char **argv)
 {
     Options options = {.monitor = "next"};
@@ -220,7 +258,7 @@ int main(int argc, char **argv)
         fputs("monhop: No DISPLAY set. Native Wayland windows are not supported.\n", stderr);
         return EXIT_FAILURE;
     }
-    if (!options.list && options.delay > 0) {
+    if (options.list == LIST_NONE && options.delay > 0) {
         const time_t seconds = (time_t)options.delay;
         const long nanoseconds = (long)((options.delay - (double)seconds) * 1000000000.0);
         if (!sleep_for((struct timespec){.tv_sec = seconds, .tv_nsec = nanoseconds})) {
@@ -232,20 +270,7 @@ int main(int argc, char **argv)
     if (!x11) {
         return EXIT_FAILURE;
     }
-    Monitor *monitors;
-    size_t count;
-    bool ok = x11_monitors(x11, &monitors, &count);
-    if (ok) {
-        if (options.list) {
-            for (size_t i = 0; i < count; ++i) {
-                print_monitor(&monitors[i], i);
-                putchar('\n');
-            }
-        } else {
-            ok = move_window(x11, &options, monitors, count);
-        }
-        x11_free_monitors(monitors, count);
-    }
+    const bool ok = run(x11, &options);
     x11_close(x11);
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

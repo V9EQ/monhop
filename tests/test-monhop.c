@@ -71,11 +71,29 @@ static void test_titles(void)
     test_match("a\0XYZ", 5, "xyz", true);
 }
 
+static void test_title_output(void)
+{
+    static const unsigned char title[] = "Игра\t\"x\"\\\n\033\x9b\xc2\x85";
+    static const char expected[] = "\"Игра\\t\\\"x\\\"\\\\\\n\\u001b�\\u0085\"\n\"\"";
+    FILE *stream = tmpfile();
+    CHECK(stream != nullptr);
+    title_print(stream, title, sizeof title - 1);
+    fputc('\n', stream);
+    title_print(stream, nullptr, 0);
+    CHECK(fflush(stream) == 0);
+    rewind(stream);
+    char output[sizeof expected];
+    CHECK(fread(output, 1, sizeof output, stream) == sizeof expected - 1);
+    CHECK(memcmp(output, expected, sizeof expected - 1) == 0);
+    CHECK(fclose(stream) == 0);
+}
+
 int main(void)
 {
     test_monitors();
     test_relocation();
     test_titles();
+    test_title_output();
     puts("Geometry and title tests passed.");
     return EXIT_SUCCESS;
 }
