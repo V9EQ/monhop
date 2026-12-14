@@ -4,6 +4,13 @@ Move an existing X11 or XWayland window to another monitor on Linux. `monhop` is
 written in C23 and talks directly to the X server and window manager; it does
 not require Python or launch `xrandr` or any other helper command.
 
+## Motivation
+
+`monhop` started as a workaround for a multi-monitor GNOME setup where some
+game windows couldn't be dragged to another monitor. It asks the current
+window manager to move the existing X11/XWayland window without restarting the
+game or running it inside a separate compositor.
+
 ## Install a prebuilt release
 
 Download the Linux x86-64 archive and its `SHA256SUMS` from
