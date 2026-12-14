@@ -20,6 +20,12 @@ check_exit() {
 
 check_exit 0 'Usage: monhop' --help
 check_exit 0 '--titles' --help
+check_exit 0 '--version' --help
+version_output=$("$program" --version)
+if ! printf '%s\n' "$version_output" | grep -Eq '^monhop [0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+    printf 'Unexpected version output: %s\n' "$version_output" >&2
+    exit 1
+fi
 check_exit 1 'No DISPLAY set' --list
 check_exit 1 'No DISPLAY set' --titles
 check_exit 1 'No DISPLAY set' --window-ids

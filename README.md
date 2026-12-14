@@ -46,6 +46,7 @@ installed `monhop` binary.
 ## Usage
 
 ```sh
+monhop --version                            # Show the version; no display required
 monhop --list                               # List monitor indices and names
 monhop --titles                             # List window IDs and titles
 monhop --window-ids                         # Print just the window IDs, one per line

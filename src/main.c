@@ -9,6 +9,8 @@
 #include <string.h>
 #include <time.h>
 
+static const char version[] = "0.2.1";
+
 enum ListMode { LIST_NONE, LIST_MONITORS, LIST_TITLES, LIST_WINDOW_IDS };
 
 typedef struct {
@@ -20,7 +22,7 @@ typedef struct {
     bool dry_run;
 } Options;
 
-enum ParseResult { PARSE_OK, PARSE_HELP, PARSE_ERROR };
+enum ParseResult { PARSE_OK, PARSE_HELP, PARSE_VERSION, PARSE_ERROR };
 
 static void print_help(void)
 {
@@ -34,6 +36,7 @@ static void print_help(void)
          "    --window-id ID Select a managed window by decimal or hex X11 ID\n"
          "    --wait SEC     Wait 0–60 seconds before selecting the window\n"
          "    --dry-run      Print the proposed move without sending a move request\n"
+         "    --version      Show the program version\n"
          "-h, --help         Show this help\n\n"
          "If neither --title nor --window-id is given, use the active X11 window.");
 }
@@ -65,6 +68,7 @@ static enum ParseResult parse_options(int argc, char **argv, Options *options)
 {
     static const struct option long_options[] = {
         {"help", no_argument, nullptr, 'h'},
+        {"version", no_argument, nullptr, 'V'},
         {"list", no_argument, nullptr, 'l'},
         {"titles", no_argument, nullptr, 'T'},
         {"window-ids", no_argument, nullptr, 'I'},
@@ -82,6 +86,8 @@ static enum ParseResult parse_options(int argc, char **argv, Options *options)
         switch (opt) {
         case 'h':
             return PARSE_HELP;
+        case 'V':
+            return PARSE_VERSION;
         case 'l':
         case 'T':
         case 'I': {
@@ -246,6 +252,9 @@ int main(int argc, char **argv)
     switch (parse_options(argc, argv, &options)) {
     case PARSE_HELP:
         print_help();
+        return EXIT_SUCCESS;
+    case PARSE_VERSION:
+        printf("monhop %s\n", version);
         return EXIT_SUCCESS;
     case PARSE_ERROR:
         return 2;
