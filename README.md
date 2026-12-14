@@ -4,7 +4,19 @@ Move an existing X11 or XWayland window to another monitor on Linux. `monhop` is
 written in C23 and talks directly to the X server and window manager; it does
 not require Python or launch `xrandr` or any other helper command.
 
-## Build and install
+## Install a prebuilt release
+
+Download the Linux x86-64 archive and its `SHA256SUMS` from
+[Releases](https://github.com/V9EQ/monhop/releases/latest). The binary requires
+glibc 2.38+, libstdc++ with `GLIBCXX_3.4.30`, and the X11, Xinerama, and RandR
+runtime libraries. ICU is linked in, so there is no separate ICU package to
+install. If your system doesn't meet those requirements, build from source.
+
+Run `sha256sum -c SHA256SUMS` in the download directory, extract the archive,
+then run `install -Dm755 monhop "$HOME/.local/bin/monhop"` from the extracted
+folder.
+
+## Build and install from source
 
 You need a compiler with C23 support (GCC 15+ or Clang 19+), GNU Make,
 `pkg-config`, and the development headers for Xlib, Xinerama, RandR 1.5+, and
